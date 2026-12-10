@@ -98,7 +98,7 @@ dockerCompose {
 }
 
 ktlint {
-    version.set("1.4.1")
+    version.set("1.8.0")
 }
 
 apply(from = "gradle/environment.gradle.kts")
