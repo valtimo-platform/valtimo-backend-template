@@ -19,7 +19,7 @@ plugins {
     // Kotlin
     kotlin("jvm")
     kotlin("plugin.spring")
-    kotlin("plugin.jpa")
+    kotlin("plugin.noarg")
     kotlin("plugin.allopen")
 
     // Checkstyle
@@ -43,8 +43,20 @@ repositories {
     maven { url = uri("https://valtimo-snapshots.s3.eu-central-1.amazonaws.com/") }
 }
 
+val kotlinVersion: String by project
 val valtimoVersion: String by project
 val mockitoKotlinVersion: String by project
+
+// Spring Boot 4.1's BOM manages Kotlin 2.3.21; keep the stdlib on the compiler version (CVE-2026-53914 is fixed from 2.4.20)
+extra["kotlin.version"] = kotlinVersion
+
+// Kotlin entities stay final: kotlin-noarg only, not kotlin-jpa (since Kotlin 2.3 it also opens entities,
+// which turns their lazy relations into real proxies)
+noArg {
+    annotation("jakarta.persistence.Entity")
+    annotation("jakarta.persistence.Embeddable")
+    annotation("jakarta.persistence.MappedSuperclass")
+}
 
 dependencies {
     implementation(platform("com.ritense.valtimo:valtimo-dependency-versions:$valtimoVersion"))
@@ -75,7 +87,7 @@ dependencies {
 
 tasks.withType<KotlinCompile> {
     compilerOptions {
-        freeCompilerArgs = listOf("-Xjsr305=strict")
+        freeCompilerArgs.addAll("-Xjsr305=strict", "-Xemit-jvm-type-annotations")
         jvmTarget = JvmTarget.JVM_21
     }
 }
@@ -98,7 +110,7 @@ dockerCompose {
 }
 
 ktlint {
-    version.set("1.4.1")
+    version.set("2.0.0")
 }
 
 apply(from = "gradle/environment.gradle.kts")
